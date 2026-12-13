@@ -1,1 +1,1665 @@
-hello
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="건강 기록장" />
+  <title>건강 기록장</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    :root {
+      --bg-canvas: #FAF9F6;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F3F1EC;
+      --text-primary: #1F2421;
+      --text-secondary: #5C6460;
+      --text-muted: #949C98;
+      --border-soft: #EAE6DF;
+
+      --rose-bg: #FFE4E6;
+      --rose-text: #BE123C;
+      --peach-bg: #FFEDD5;
+      --peach-text: #C2410C;
+      --mint-bg: #DCFCE7;
+      --mint-text: #15803D;
+      --lavender-bg: #EDE9FE;
+      --lavender-text: #6D28D9;
+
+      --accent: #2D3A3A;
+      --accent-soft: #E8ECEA;
+      --danger: #E11D48;
+
+      --font-sans: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --font-num: 'Plus Jakarta Sans', 'Pretendard', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular-nums {
+      font-family: var(--font-num);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Login Overlay */
+    #authScreen {
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .auth-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 36px 28px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 8px 24px rgba(31, 36, 33, 0.04);
+    }
+
+    .auth-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 8px;
+      color: var(--text-primary);
+    }
+
+    .auth-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin: 0 0 24px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 14px 20px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      opacity: 0.85;
+    }
+
+    /* Main App Container */
+    #appScreen {
+      display: none;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px max(36px, env(safe-area-inset-bottom));
+    }
+
+    /* Calendar Header */
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px 14px;
+    }
+
+    .month-nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .month-title {
+      font-size: 19px;
+      font-weight: 700;
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .icon-btn:active {
+      background: var(--bg-subtle);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .today-btn {
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Calendar Grid */
+    .cal-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 12px 8px 10px;
+      box-shadow: 0 4px 16px rgba(31, 36, 33, 0.03);
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding-bottom: 8px;
+    }
+
+    .weekdays div:first-child { color: #E11D48; }
+    .weekdays div:last-child { color: #2563EB; }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 4px;
+    }
+
+    .day-cell {
+      height: 78px;
+      border-radius: 12px;
+      padding: 5px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      background: transparent;
+      overflow: hidden;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    @media (min-width: 600px) {
+      .day-cell {
+        height: 92px;
+        padding: 6px 6px;
+      }
+    }
+
+    .day-cell:hover {
+      background: var(--bg-subtle);
+    }
+
+    .day-cell.other-month {
+      opacity: 0.35;
+    }
+
+    .day-cell.selected {
+      background: #F4F6F5;
+      border-color: var(--accent);
+    }
+
+    .day-num-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .day-num {
+      font-size: 13px;
+      font-weight: 600;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .day-cell.is-today .day-num {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .day-cell.sun .day-num { color: #E11D48; }
+    .day-cell.sat .day-num { color: #2563EB; }
+    .day-cell.is-today.sun .day-num,
+    .day-cell.is-today.sat .day-num { color: #FFFFFF; }
+
+    .cell-tags {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow: hidden;
+    }
+
+    .cell-tag {
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      padding: 1px 4px;
+      border-radius: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cell-tag.symptom {
+      background: var(--rose-bg);
+      color: var(--rose-text);
+    }
+
+    .cell-tag.treatment {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+    }
+
+    .cell-more {
+      font-size: 10px;
+      color: var(--text-muted);
+      padding-left: 2px;
+      line-height: 1.1;
+    }
+
+    /* Bottom Detail Sheet */
+    .detail-panel {
+      margin-top: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 4px 16px rgba(31, 36, 33, 0.03);
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .detail-date {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .add-record-btn {
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .record-item {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+
+    .record-item:first-of-type {
+      border-top: none;
+      padding-top: 0;
+      margin-top: 0;
+    }
+
+    .record-top-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .text-action-btn {
+      background: none;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      padding: 4px 6px;
+    }
+
+    .text-action-btn.delete {
+      color: var(--danger);
+    }
+
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .chip.symptom {
+      background: var(--rose-bg);
+      color: var(--rose-text);
+    }
+
+    .chip.symptom.moderate {
+      background: var(--peach-bg);
+      color: var(--peach-text);
+    }
+
+    .chip.treatment {
+      background: var(--mint-bg);
+      color: var(--mint-text);
+    }
+
+    .chip.hospital {
+      background: var(--lavender-bg);
+      color: var(--lavender-text);
+    }
+
+    .intensity-badge {
+      background: rgba(255, 255, 255, 0.75);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .record-memo {
+      margin: 8px 0 0;
+      font-size: 14px;
+      color: var(--text-primary);
+      white-space: pre-wrap;
+      background: var(--bg-subtle);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .photo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .photo-thumb {
+      width: 76px;
+      height: 76px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border-soft);
+      cursor: pointer;
+    }
+
+    /* Strict Modal Layer Separation */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(31, 36, 33, 0.45);
+      z-index: 100;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    @media (min-width: 600px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-container {
+      position: relative;
+      z-index: 110;
+      background: var(--bg-card);
+      width: 100%;
+      max-width: 540px;
+      max-height: 88dvh;
+      border-radius: 24px 24px 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16);
+    }
+
+    @media (min-width: 600px) {
+      .modal-container {
+        border-radius: 24px;
+      }
+    }
+
+    .modal-header {
+      flex-shrink: 0;
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .modal-footer {
+      position: relative;
+      z-index: 120;
+      flex-shrink: 0;
+      padding: 14px 20px max(16px, env(safe-area-inset-bottom));
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      flex: 1;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .modal-footer .btn-primary {
+      flex: 2;
+    }
+
+    /* Form Controls inside Modal */
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-canvas);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+      background: #FFFFFF;
+    }
+
+    .small-add-btn {
+      padding: 0 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .suggestion-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .suggestion-chip {
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .suggestion-chip:active {
+      background: var(--bg-subtle);
+    }
+
+    .selected-symptom-card {
+      background: var(--bg-subtle);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .selected-symptom-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .symptom-name-tag {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--rose-text);
+    }
+
+    .remove-chip-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 13px;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .intensity-bar {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+
+    .int-btn {
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-num);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .int-btn.active {
+      background: var(--rose-text);
+      border-color: var(--rose-text);
+      color: #FFFFFF;
+    }
+
+    .selected-treatment-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .removable-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--mint-bg);
+      color: var(--mint-text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    #treatmentSection {
+      display: none;
+    }
+
+    #treatmentSection.unlocked {
+      display: block;
+    }
+
+    textarea.text-input {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .photo-upload-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px dashed var(--text-muted);
+      background: var(--bg-canvas);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .preview-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .preview-item {
+      position: relative;
+      width: 68px;
+      height: 68px;
+    }
+
+    .preview-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border-soft);
+    }
+
+    .preview-del {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text-primary);
+      color: #FFFFFF;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Error Toast (Only shown on actual error) */
+    #errorToast {
+      display: none;
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1F2421;
+      color: #FFFFFF;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 300;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    /* Image Lightbox */
+    #lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      z-index: 250;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    #lightbox.open {
+      display: flex;
+    }
+
+    #lightbox img {
+      max-width: 100%;
+      max-height: 90dvh;
+      border-radius: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Auth Screen -->
+  <div id="authScreen">
+    <div class="auth-card">
+      <h1 class="auth-title">건강 기록장</h1>
+      <p class="auth-desc">개인 Google 계정에 연결해 기록을 불러옵니다.</p>
+      <button type="button" class="btn-primary" id="loginBtn">Google 계정으로 시작하기</button>
+    </div>
+  </div>
+
+  <!-- Main Calendar App -->
+  <div id="appScreen">
+    <header class="cal-header">
+      <div class="month-nav">
+        <button type="button" class="icon-btn" id="prevMonthBtn" aria-label="이전 달">‹</button>
+        <h1 class="month-title tabular-nums" id="monthLabel">2026년 12월</h1>
+        <button type="button" class="icon-btn" id="nextMonthBtn" aria-label="다음 달">›</button>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="today-btn" id="todayBtn">오늘</button>
+        <button type="button" class="add-record-btn" id="quickAddBtn">+ 기록</button>
+      </div>
+    </header>
+
+    <section class="cal-card">
+      <div class="weekdays">
+        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+      </div>
+      <div class="days-grid" id="daysGrid"></div>
+    </section>
+
+    <section class="detail-panel" id="detailPanel">
+      <div class="detail-header">
+        <h2 class="detail-date tabular-nums" id="selectedDateTitle">2026-12-13</h2>
+        <button type="button" class="add-record-btn" id="detailAddBtn">+ 기록 추가</button>
+      </div>
+      <div id="detailContent"></div>
+    </section>
+  </div>
+
+  <!-- Entry Modal -->
+  <div class="modal-backdrop" id="recordModal">
+    <div class="modal-container" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="modal-title tabular-nums" id="modalDateTitle">2026-12-13 기록</h3>
+        <button type="button" class="icon-btn" id="closeModalBtn" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Stage 1: Symptoms -->
+        <div>
+          <label class="field-label" for="symptomInput">1. 증상 및 강도</label>
+          <div class="input-row">
+            <input type="text" id="symptomInput" class="text-input" placeholder="증상 입력 후 Enter 또는 쉼표 (예: 생리통, 두통)" autocomplete="off" />
+            <button type="button" class="small-add-btn" id="addSymptomBtn">추가</button>
+          </div>
+          <div class="suggestion-list" id="symptomSuggestions"></div>
+          <div id="selectedSymptomsList"></div>
+        </div>
+
+        <!-- Stage 2: Treatments (Unlocks when >= 1 symptom is entered) -->
+        <div id="treatmentSection">
+          <label class="field-label" for="treatmentInput">2. 복용 약 및 병원 진료</label>
+          <div class="input-row">
+            <input type="text" id="treatmentInput" class="text-input" placeholder="약 이름 또는 병원 진료 입력 (예: 진통제, 내과 진료)" autocomplete="off" />
+            <button type="button" class="small-add-btn" id="addTreatmentBtn">추가</button>
+          </div>
+          <div class="suggestion-list" id="treatmentSuggestions"></div>
+          <div class="selected-treatment-chips" id="selectedTreatmentsList"></div>
+        </div>
+
+        <!-- Memo -->
+        <div>
+          <label class="field-label" for="memoInput">메모</label>
+          <textarea id="memoInput" class="text-input" placeholder="컨디션이나 특이사항을 자유롭게 남겨주세요"></textarea>
+        </div>
+
+        <!-- Photos -->
+        <div>
+          <label class="field-label">사진 첨부</label>
+          <label class="photo-upload-label">
+            <span>+ 사진 선택</span>
+            <input type="file" id="photoFileInput" accept="image/*" multiple hidden />
+          </label>
+          <div class="preview-list" id="photoPreviewList"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" id="cancelModalBtn">취소</button>
+        <button type="button" class="btn-primary" id="saveRecordBtn">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox & Error Toast -->
+  <div id="lightbox"><img id="lightboxImg" src="" alt="첨부 사진" /></div>
+  <div id="errorToast"></div>
+
+  <script>
+    const CLIENT_ID = '427092458704-ukqrbp24c2rrhkvnvqnrhapvjij69sg3.apps.googleusercontent.com';
+    const SPREADSHEET_ID = '1uw1kp-tksz8glAbv4JnBM9qPfbpNaX9Ov4cJvSTZkiQ';
+    const SHEET_NAME = 'HealthDB';
+    const SCOPES = 'https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file';
+
+    let tokenClient = null;
+    let accessToken = null;
+    let records = []; // { rowIndex, date, symptoms: [{name, intensity}], treatments: [], memo, imageIds: [], id }
+    let currentYear = new Date().getFullYear();
+    let currentMonth = new Date().getMonth(); // 0-11
+    let selectedDate = formatDateLocal(new Date());
+
+    // Modal state
+    let editingRecordId = null;
+    let modalSymptoms = []; // [{ name, intensity }]
+    let modalTreatments = []; // [string]
+    let modalExistingImageIds = []; // [string]
+    let modalNewFiles = []; // [{ file, dataUrl }]
+
+    function formatDateLocal(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function normalizeDateStr(val) {
+      if (!val) return '';
+      const str = String(val).trim();
+      const match = str.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
+      if (match) {
+        return `${match[1]}-${match[2].padStart(2, '0')}-${match[3].padStart(2, '0')}`;
+      }
+      const parsed = new Date(str);
+      if (!isNaN(parsed.getTime())) {
+        return formatDateLocal(parsed);
+      }
+      return str;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('errorToast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => { el.style.display = 'none'; }, 3600);
+    }
+
+    // Initialize Google Identity Services
+    window.onload = () => {
+      const savedToken = sessionStorage.getItem('ht_access_token');
+      const savedExp = Number(sessionStorage.getItem('ht_token_exp') || 0);
+
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: CLIENT_ID,
+        scope: SCOPES,
+        callback: async (resp) => {
+          if (resp.error) {
+            showError('로그인에 실패했습니다. 다시 시도해 주세요.');
+            return;
+          }
+          accessToken = resp.access_token;
+          sessionStorage.setItem('ht_access_token', accessToken);
+          sessionStorage.setItem('ht_token_exp', String(Date.now() + (resp.expires_in - 60) * 1000));
+          enterApp();
+        }
+      });
+
+      document.getElementById('loginBtn').onclick = () => {
+        tokenClient.requestAccessToken({ prompt: '' });
+      };
+
+      if (savedToken && Date.now() < savedExp) {
+        accessToken = savedToken;
+        enterApp();
+      }
+    };
+
+    async function enterApp() {
+      document.getElementById('authScreen').style.display = 'none';
+      document.getElementById('appScreen').style.display = 'block';
+      renderCalendar();
+      await loadSheetData();
+    }
+
+    async function gFetch(url, options = {}) {
+      const headers = Object.assign({}, options.headers || {}, {
+        'Authorization': `Bearer ${accessToken}`
+      });
+      const res = await fetch(url, Object.assign({}, options, { headers }));
+      if (res.status === 401) {
+        sessionStorage.removeItem('ht_access_token');
+        tokenClient.requestAccessToken({ prompt: '' });
+        throw new Error('인증이 만료되어 다시 연결합니다.');
+      }
+      if (!res.ok) {
+        const errText = await res.text();
+        throw new Error(`API 오류 (${res.status}): ${errText}`);
+      }
+      return res.json();
+    }
+
+    // Load & Parse HealthDB rows (Supports 6-col schema & legacy 7-col schema)
+    async function loadSheetData() {
+      try {
+        const range = encodeURIComponent(`${SHEET_NAME}!A1:G1000`);
+        const data = await gFetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${range}`);
+        const rows = data.values || [];
+        const parsed = [];
+
+        rows.forEach((row, idx) => {
+          if (!row || row.length === 0) return;
+          const colA = normalizeDateStr(row[0]);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(colA)) return; // Skip header or invalid rows
+
+          // Detect legacy 7-column format (Col B & Col C are numeric 0-10)
+          const isLegacy = row.length >= 6 && /^\d+$/.test(String(row[1] || '').trim()) && /^\d+$/.test(String(row[2] || '').trim());
+
+          if (isLegacy) {
+            const symptoms = [];
+            const mPain = Number(row[1]);
+            const tPain = Number(row[2]);
+            if (mPain > 0) symptoms.push({ name: '생리통', intensity: mPain });
+            if (tPain > 0) symptoms.push({ name: '혀통증', intensity: tPain });
+
+            const extraTags = String(row[3] || '').split(',').map(s => s.trim()).filter(Boolean);
+            const treatments = [];
+            extraTags.forEach(tag => {
+              if (/약|진통|병원|진료|처방|한의원|치과|내과|산부인과/.test(tag)) {
+                treatments.push(tag);
+              } else {
+                symptoms.push({ name: tag, intensity: null });
+              }
+            });
+
+            parsed.push({
+              rowIndex: idx + 1,
+              date: colA,
+              symptoms,
+              treatments,
+              memo: String(row[4] || ''),
+              imageIds: String(row[5] || '').split('|||').map(s => s.trim()).filter(Boolean),
+              id: String(row[6] || crypto.randomUUID())
+            });
+          } else {
+            // Standard 6-column format
+            const rawSymptoms = String(row[1] || '').split(',').map(s => s.trim()).filter(Boolean);
+            const symptoms = rawSymptoms.map(item => {
+              const parts = item.split(':');
+              const name = parts[0].trim();
+              const intensity = parts[1] !== undefined && parts[1].trim() !== '' ? Number(parts[1].trim()) : null;
+              return { name, intensity: isNaN(intensity) ? null : intensity };
+            });
+
+            const treatments = String(row[2] || '').split(',').map(s => s.trim()).filter(Boolean);
+            const memo = String(row[3] || '');
+            const imageIds = String(row[4] || '').split('|||').map(s => s.trim()).filter(Boolean);
+            const id = String(row[5] || crypto.randomUUID());
+
+            parsed.push({
+              rowIndex: idx + 1,
+              date: colA,
+              symptoms,
+              treatments,
+              memo,
+              imageIds,
+              id
+            });
+          }
+        });
+
+        records = parsed;
+        renderCalendar();
+        renderDetailPanel();
+      } catch (err) {
+        showError('기록을 불러오지 못했습니다. 시트 권한을 확인해 주세요.');
+        console.error(err);
+      }
+    }
+
+    // Calendar Rendering
+    function renderCalendar() {
+      document.getElementById('monthLabel').textContent = `${currentYear}년 ${currentMonth + 1}월`;
+      const grid = document.getElementById('daysGrid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+      const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+      const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+      const todayStr = formatDateLocal(new Date());
+
+      const byDate = {};
+      records.forEach(r => {
+        if (!byDate[r.date]) byDate[r.date] = [];
+        byDate[r.date].push(r);
+      });
+
+      const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        let cellDate;
+        let isOther = false;
+
+        if (i < firstDay) {
+          const d = prevMonthDays - firstDay + i + 1;
+          cellDate = new Date(currentYear, currentMonth - 1, d);
+          isOther = true;
+        } else if (i >= firstDay + daysInMonth) {
+          const d = i - (firstDay + daysInMonth) + 1;
+          cellDate = new Date(currentYear, currentMonth + 1, d);
+          isOther = true;
+        } else {
+          const d = i - firstDay + 1;
+          cellDate = new Date(currentYear, currentMonth, d);
+        }
+
+        const dateStr = formatDateLocal(cellDate);
+        const dow = cellDate.getDay();
+        const cell = document.createElement('div');
+        cell.className = 'day-cell';
+        if (isOther) cell.classList.add('other-month');
+        if (dateStr === todayStr) cell.classList.add('is-today');
+        if (dateStr === selectedDate) cell.classList.add('selected');
+        if (dow === 0) cell.classList.add('sun');
+        if (dow === 6) cell.classList.add('sat');
+
+        const numRow = document.createElement('div');
+        numRow.className = 'day-num-row';
+        const numSpan = document.createElement('span');
+        numSpan.className = 'day-num tabular-nums';
+        numSpan.textContent = cellDate.getDate();
+        numRow.appendChild(numSpan);
+        cell.appendChild(numRow);
+
+        const dayRecords = byDate[dateStr] || [];
+        if (dayRecords.length > 0) {
+          const tagsWrap = document.createElement('div');
+          tagsWrap.className = 'cell-tags';
+          const items = [];
+          dayRecords.forEach(r => {
+            r.symptoms.forEach(s => items.push({ type: 'symptom', text: s.intensity ? `${s.name} ${s.intensity}` : s.name }));
+            r.treatments.forEach(t => items.push({ type: 'treatment', text: t }));
+          });
+
+          const maxShow = 2;
+          items.slice(0, maxShow).forEach(it => {
+            const tag = document.createElement('div');
+            tag.className = `cell-tag ${it.type}`;
+            tag.textContent = it.text;
+            tagsWrap.appendChild(tag);
+          });
+
+          if (items.length > maxShow) {
+            const more = document.createElement('div');
+            more.className = 'cell-more tabular-nums';
+            more.textContent = `+${items.length - maxShow}`;
+            tagsWrap.appendChild(more);
+          }
+
+          cell.appendChild(tagsWrap);
+        }
+
+        cell.onclick = () => {
+          selectedDate = dateStr;
+          if (isOther) {
+            currentYear = cellDate.getFullYear();
+            currentMonth = cellDate.getMonth();
+          }
+          renderCalendar();
+          renderDetailPanel();
+        };
+
+        grid.appendChild(cell);
+      }
+    }
+
+    // Bottom Detail Panel
+    function renderDetailPanel() {
+      document.getElementById('selectedDateTitle').textContent = selectedDate;
+      const container = document.getElementById('detailContent');
+      const dayRecords = records.filter(r => r.date === selectedDate);
+
+      if (dayRecords.length === 0) {
+        container.innerHTML = `<div class="empty-state">기록된 내역이 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = '';
+      dayRecords.forEach(rec => {
+        const card = document.createElement('div');
+        card.className = 'record-item';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'record-top-row';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'text-action-btn';
+        editBtn.textContent = '수정';
+        editBtn.onclick = () => openModal(rec);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'text-action-btn delete';
+        delBtn.textContent = '삭제';
+        delBtn.onclick = () => deleteRecord(rec);
+
+        topRow.append(editBtn, delBtn);
+        card.appendChild(topRow);
+
+        if (rec.symptoms.length > 0 || rec.treatments.length > 0) {
+          const chips = document.createElement('div');
+          chips.className = 'chip-group';
+
+          rec.symptoms.forEach(s => {
+            const chip = document.createElement('span');
+            chip.className = 'chip symptom';
+            if (s.intensity && s.intensity <= 4) chip.classList.add('moderate');
+            chip.textContent = s.name;
+            if (s.intensity) {
+              const badge = document.createElement('span');
+              badge.className = 'intensity-badge tabular-nums';
+              badge.textContent = `${s.intensity}/10`;
+              chip.appendChild(badge);
+            }
+            chips.appendChild(chip);
+          });
+
+          rec.treatments.forEach(t => {
+            const chip = document.createElement('span');
+            const isHospital = /병원|진료|한의원|치과|내과|외과|산부인과|이비인후과|피부과|정형외과/.test(t);
+            chip.className = `chip ${isHospital ? 'hospital' : 'treatment'}`;
+            chip.textContent = t;
+            chips.appendChild(chip);
+          });
+
+          card.appendChild(chips);
+        }
+
+        if (rec.memo) {
+          const memoEl = document.createElement('div');
+          memoEl.className = 'record-memo';
+          memoEl.textContent = rec.memo;
+          card.appendChild(memoEl);
+        }
+
+        if (rec.imageIds && rec.imageIds.length > 0) {
+          const photoGrid = document.createElement('div');
+          photoGrid.className = 'photo-grid';
+          rec.imageIds.forEach(fileId => {
+            const img = document.createElement('img');
+            img.className = 'photo-thumb';
+            img.src = `https://drive.google.com/thumbnail?id=${fileId}&sz=w1000`;
+            img.alt = '첨부 사진';
+            img.onclick = () => {
+              document.getElementById('lightboxImg').src = img.src;
+              document.getElementById('lightbox').classList.add('open');
+            };
+            photoGrid.appendChild(img);
+          });
+          card.appendChild(photoGrid);
+        }
+
+        container.appendChild(card);
+      });
+    }
+
+    // Frequent Suggestions from Existing History
+    function getFrequentItems(type) {
+      const counts = {};
+      records.forEach(r => {
+        if (type === 'symptom') {
+          r.symptoms.forEach(s => { counts[s.name] = (counts[s.name] || 0) + 1; });
+        } else {
+          r.treatments.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+        }
+      });
+      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(e => e[0]);
+      const defaults = type === 'symptom'
+        ? ['생리통', '혀통증', '두통', '피로감', '소화불량']
+        : ['진통제', '병원 진료', '소화제', '휴식'];
+      return Array.from(new Set([...sorted, ...defaults])).slice(0, 8);
+    }
+
+    // Modal Logic
+    function openModal(existingRecord = null) {
+      editingRecordId = existingRecord ? existingRecord.id : null;
+      modalSymptoms = existingRecord ? existingRecord.symptoms.map(s => ({ ...s })) : [];
+      modalTreatments = existingRecord ? [...existingRecord.treatments] : [];
+      modalExistingImageIds = existingRecord ? [...existingRecord.imageIds] : [];
+      modalNewFiles = [];
+
+      document.getElementById('modalDateTitle').textContent = `${selectedDate} ${existingRecord ? '기록 수정' : '새 기록'}`;
+      document.getElementById('symptomInput').value = '';
+      document.getElementById('treatmentInput').value = '';
+      document.getElementById('memoInput').value = existingRecord ? existingRecord.memo : '';
+      document.getElementById('photoFileInput').value = '';
+
+      renderModalSuggestions();
+      renderModalSymptoms();
+      renderModalTreatments();
+      renderPhotoPreviews();
+
+      document.getElementById('recordModal').classList.add('open');
+    }
+
+    function closeModal() {
+      document.getElementById('recordModal').classList.remove('open');
+    }
+
+    function renderModalSuggestions() {
+      const symWrap = document.getElementById('symptomSuggestions');
+      symWrap.innerHTML = '';
+      getFrequentItems('symptom').forEach(name => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'suggestion-chip';
+        btn.textContent = `+ ${name}`;
+        btn.onclick = () => addSymptomItem(name);
+        symWrap.appendChild(btn);
+      });
+
+      const trWrap = document.getElementById('treatmentSuggestions');
+      trWrap.innerHTML = '';
+      getFrequentItems('treatment').forEach(name => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'suggestion-chip';
+        btn.textContent = `+ ${name}`;
+        btn.onclick = () => addTreatmentItem(name);
+        trWrap.appendChild(btn);
+      });
+    }
+
+    function addSymptomItem(rawText) {
+      const names = rawText.split(',').map(s => s.trim()).filter(Boolean);
+      names.forEach(name => {
+        if (!modalSymptoms.some(s => s.name === name)) {
+          modalSymptoms.push({ name, intensity: 5 });
+        }
+      });
+      renderModalSymptoms();
+    }
+
+    function renderModalSymptoms() {
+      const list = document.getElementById('selectedSymptomsList');
+      list.innerHTML = '';
+
+      modalSymptoms.forEach((sym, idx) => {
+        const card = document.createElement('div');
+        card.className = 'selected-symptom-card';
+
+        const head = document.createElement('div');
+        head.className = 'selected-symptom-head';
+
+        const title = document.createElement('span');
+        title.className = 'symptom-name-tag tabular-nums';
+        title.textContent = `${sym.name} · 강도 ${sym.intensity || '-'}`;
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'remove-chip-btn';
+        del.textContent = '삭제';
+        del.onclick = () => {
+          modalSymptoms.splice(idx, 1);
+          renderModalSymptoms();
+        };
+
+        head.append(title, del);
+        card.appendChild(head);
+
+        const bar = document.createElement('div');
+        bar.className = 'intensity-bar';
+        for (let n = 1; n <= 10; n++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'int-btn';
+          if (sym.intensity === n) btn.classList.add('active');
+          btn.textContent = n;
+          btn.onclick = () => {
+            sym.intensity = n;
+            renderModalSymptoms();
+          };
+          bar.appendChild(btn);
+        }
+        card.appendChild(bar);
+        list.appendChild(card);
+      });
+
+      // Two-stage unlock: Treatments appear once >= 1 symptom is entered
+      const trSec = document.getElementById('treatmentSection');
+      if (modalSymptoms.length > 0 || modalTreatments.length > 0) {
+        trSec.classList.add('unlocked');
+      } else {
+        trSec.classList.remove('unlocked');
+      }
+    }
+
+    function addTreatmentItem(rawText) {
+      const names = rawText.split(',').map(s => s.trim()).filter(Boolean);
+      names.forEach(name => {
+        if (!modalTreatments.includes(name)) {
+          modalTreatments.push(name);
+        }
+      });
+      renderModalTreatments();
+    }
+
+    function renderModalTreatments() {
+      const list = document.getElementById('selectedTreatmentsList');
+      list.innerHTML = '';
+      modalTreatments.forEach((name, idx) => {
+        const chip = document.createElement('span');
+        chip.className = 'removable-chip';
+        chip.textContent = `${name} ✕`;
+        chip.onclick = () => {
+          modalTreatments.splice(idx, 1);
+          renderModalTreatments();
+        };
+        list.appendChild(chip);
+      });
+    }
+
+    function renderPhotoPreviews() {
+      const list = document.getElementById('photoPreviewList');
+      list.innerHTML = '';
+
+      modalExistingImageIds.forEach((id, idx) => {
+        const item = document.createElement('div');
+        item.className = 'preview-item';
+        const img = document.createElement('img');
+        img.src = `https://drive.google.com/thumbnail?id=${id}&sz=w400`;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'preview-del';
+        del.textContent = '✕';
+        del.onclick = () => {
+          modalExistingImageIds.splice(idx, 1);
+          renderPhotoPreviews();
+        };
+        item.append(img, del);
+        list.appendChild(item);
+      });
+
+      modalNewFiles.forEach((entry, idx) => {
+        const item = document.createElement('div');
+        item.className = 'preview-item';
+        const img = document.createElement('img');
+        img.src = entry.dataUrl;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'preview-del';
+        del.textContent = '✕';
+        del.onclick = () => {
+          modalNewFiles.splice(idx, 1);
+          renderPhotoPreviews();
+        };
+        item.append(img, del);
+        list.appendChild(item);
+      });
+    }
+
+    // Google Drive Folder & Image Upload
+    async function getOrCreatePhotoFolder() {
+      const q = encodeURIComponent("name='HealthTracker_Photos' and mimeType='application/vnd.google-apps.folder' and trashed=false");
+      const search = await gFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`);
+      if (search.files && search.files.length > 0) {
+        return search.files[0].id;
+      }
+      const created = await gFetch('https://www.googleapis.com/drive/v3/files', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'HealthTracker_Photos',
+          mimeType: 'application/vnd.google-apps.folder'
+        })
+      });
+      return created.id;
+    }
+
+    async function uploadImageToDrive(file, folderId) {
+      const metadata = {
+        name: `${selectedDate}_${Date.now()}_${file.name}`,
+        parents: [folderId]
+      };
+      const form = new FormData();
+      form.append('metadata', new Blob([JSON.stringify(metadata)], { type: 'application/json' }));
+      form.append('file', file);
+
+      const res = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${accessToken}` },
+        body: form
+      });
+      if (!res.ok) throw new Error('사진 업로드 실패');
+      const data = await res.json();
+      return data.id;
+    }
+
+    // Save Record to HealthDB (6-column format)
+    async function saveRecord() {
+      const pendingSym = document.getElementById('symptomInput').value.trim();
+      if (pendingSym) {
+        addSymptomItem(pendingSym);
+        document.getElementById('symptomInput').value = '';
+      }
+      const pendingTr = document.getElementById('treatmentInput').value.trim();
+      if (pendingTr) {
+        addTreatmentItem(pendingTr);
+        document.getElementById('treatmentInput').value = '';
+      }
+
+      const memo = document.getElementById('memoInput').value.trim();
+      if (modalSymptoms.length === 0 && modalTreatments.length === 0 && !memo && modalExistingImageIds.length === 0 && modalNewFiles.length === 0) {
+        showError('증상이나 메모를 최소 한 가지 입력해 주세요.');
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveRecordBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = '저장 중...';
+
+      try {
+        const uploadedIds = [...modalExistingImageIds];
+        if (modalNewFiles.length > 0) {
+          const folderId = await getOrCreatePhotoFolder();
+          for (const item of modalNewFiles) {
+            const fileId = await uploadImageToDrive(item.file, folderId);
+            uploadedIds.push(fileId);
+          }
+        }
+
+        const colA = selectedDate;
+        const colB = modalSymptoms.map(s => s.intensity ? `${s.name}:${s.intensity}` : s.name).join(', ');
+        const colC = modalTreatments.join(', ');
+        const colD = memo;
+        const colE = uploadedIds.join('|||');
+        const colF = editingRecordId || crypto.randomUUID();
+
+        const rowValues = [[colA, colB, colC, colD, colE, colF]];
+
+        if (editingRecordId) {
+          const target = records.find(r => r.id === editingRecordId);
+          const range = encodeURIComponent(`${SHEET_NAME}!A${target.rowIndex}:F${target.rowIndex}`);
+          await gFetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${range}?valueInputOption=RAW`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ values: rowValues })
+          });
+        } else {
+          const range = encodeURIComponent(`${SHEET_NAME}!A:F`);
+          await gFetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${range}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ values: rowValues })
+          });
+        }
+
+        closeModal();
+        await loadSheetData();
+      } catch (err) {
+        showError('저장에 실패했습니다. 네트워크 상태를 확인해 주세요.');
+        console.error(err);
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = '저장하기';
+      }
+    }
+
+    async function deleteRecord(rec) {
+      if (!confirm('이 기록을 삭제할까요?')) return;
+      try {
+        // Clear row A:G so row indexing stays stable without extra sheetId lookup
+        const range = encodeURIComponent(`${SHEET_NAME}!A${rec.rowIndex}:G${rec.rowIndex}`);
+        await gFetch(`https://sheets.googleapis.com/v4/spreadsheets/${SPREADSHEET_ID}/values/${range}:clear`, {
+          method: 'POST'
+        });
+        await loadSheetData();
+      } catch (err) {
+        showError('삭제에 실패했습니다.');
+        console.error(err);
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('prevMonthBtn').onclick = () => {
+      currentMonth--;
+      if (currentMonth < 0) { currentMonth = 11; currentYear--; }
+      renderCalendar();
+    };
+
+    document.getElementById('nextMonthBtn').onclick = () => {
+      currentMonth++;
+      if (currentMonth > 11) { currentMonth = 0; currentYear++; }
+      renderCalendar();
+    };
+
+    document.getElementById('todayBtn').onclick = () => {
+      const now = new Date();
+      currentYear = now.getFullYear();
+      currentMonth = now.getMonth();
+      selectedDate = formatDateLocal(now);
+      renderCalendar();
+      renderDetailPanel();
+    };
+
+    document.getElementById('quickAddBtn').onclick = () => openModal();
+    document.getElementById('detailAddBtn').onclick = () => openModal();
+    document.getElementById('closeModalBtn').onclick = closeModal;
+    document.getElementById('cancelModalBtn').onclick = closeModal;
+    document.getElementById('saveRecordBtn').onclick = saveRecord;
+
+    document.getElementById('addSymptomBtn').onclick = () => {
+      const inp = document.getElementById('symptomInput');
+      if (inp.value.trim()) {
+        addSymptomItem(inp.value);
+        inp.value = '';
+      }
+    };
+
+    document.getElementById('symptomInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        const inp = e.target;
+        if (inp.value.trim()) {
+          addSymptomItem(inp.value);
+          inp.value = '';
+        }
+      }
+    });
+
+    document.getElementById('addTreatmentBtn').onclick = () => {
+      const inp = document.getElementById('treatmentInput');
+      if (inp.value.trim()) {
+        addTreatmentItem(inp.value);
+        inp.value = '';
+      }
+    };
+
+    document.getElementById('treatmentInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ',') {
+        e.preventDefault();
+        const inp = e.target;
+        if (inp.value.trim()) {
+          addTreatmentItem(inp.value);
+          inp.value = '';
+        }
+      }
+    });
+
+    document.getElementById('photoFileInput').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          modalNewFiles.push({ file, dataUrl: ev.target.result });
+          renderPhotoPreviews();
+        };
+        reader.readAsDataURL(file);
+      });
+    });
+
+    document.getElementById('lightbox').onclick = () => {
+      document.getElementById('lightbox').classList.remove('open');
+    };
+  </script>
+</body>
+</html>
